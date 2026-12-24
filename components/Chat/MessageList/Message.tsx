@@ -1,14 +1,14 @@
 import { memo } from 'react';
 import { Text, Group, Box } from '@mantine/core';
 import { IconCompass } from '@tabler/icons-react';
-import type { Message as MessageType } from 'ai';
+import type { ChatMessage } from '@/hooks/useChat';
 
 type Props = {
-  message: MessageType;
+  message: ChatMessage;
 };
 
 const Message = memo(({ message }: Props) => (
-  <Group wrap="nowrap" align="flex-start" grow>
+  <Group wrap="nowrap" align="flex-start">
     <Box>
       <IconCompass
         size={32}
@@ -16,10 +16,12 @@ const Message = memo(({ message }: Props) => (
         visibility={message.role === 'assistant' ? 'visible' : 'hidden'}
       />
     </Box>
-    <Text size="xl" maw="100%">
-      {message.content ?? ''}
+    <Text size="xl" style={{ flex: 1, minWidth: 0, whiteSpace: 'pre-wrap' }}>
+      {message.content}
     </Text>
   </Group>
 ));
+
+Message.displayName = 'Message';
 
 export default Message;

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { IconArrowUp, IconTrash } from '@tabler/icons-react';
-import type { UseAssistantHelpers } from '@ai-sdk/react';
 import { TextInput, Button, Stack, Text, Group, ActionIcon, Popover } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import classes from './MessageInput.module.css';
@@ -10,7 +9,7 @@ type FormValues = {
 };
 
 type Props = {
-  submitMessage: UseAssistantHelpers['append'];
+  submitMessage: (text: string) => Promise<void>;
   isRunning: boolean;
   resetThread: () => void;
 };
@@ -23,17 +22,14 @@ export default function MessageInput({ isRunning, submitMessage, resetThread }: 
     },
   });
 
-  async function handleSubmit(values: FormValues) {
-    if (!values.message.trim()) {
+  function handleSubmit(values: FormValues) {
+    const text = values.message.trim();
+    if (!text || isRunning) {
       return;
     }
 
-    await submitMessage({
-      role: 'user',
-      content: values.message,
-    });
-
     form.reset();
+    submitMessage(text);
   }
 
   function handleConfirmReset() {
