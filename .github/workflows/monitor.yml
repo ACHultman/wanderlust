@@ -1,0 +1,55 @@
+name: Production check
+
+# The demo was broken for four months in 2026 and nothing noticed, because the page
+# and the map kept loading while every chat request failed. This checks the thing a
+# visitor actually does, every day, and files an issue when it does not work.
+#
+# Steps (scripts/monitor/checks.mjs): the page loads, /api/health answers, the model
+# backend reports healthy, and one real chat message comes back with a tool call.
+# The real message is only sent when the backend says it is healthy, and costs a
+# fraction of a cent (roughly 1,500 input and 300 output tokens).
+#
+# On failure it opens one issue labelled `production-monitor` naming the failing
+# step, or updates that issue if it is already open. On recovery it closes it.
+# It needs no secrets: only the workflow's own token.
+
+on:
+  schedule:
+    - cron: '17 13 * * *' # daily, 13:17 UTC
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: Site to check (defaults to production)
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+  actions: write # only for the keepalive step below
+
+concurrency:
+  group: production-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check production
+        run: node scripts/check-production.mjs
+        env:
+          SITE_URL: ${{ inputs.site_url || vars.SITE_URL || 'https://wanderlust.hultman.dev' }}
+          GITHUB_TOKEN: ${{ github.token }}
+      # GitHub switches scheduled workflows off after 60 days without repository
+      # activity, which would be this monitor dying silently in turn. Re-enabling the
+      # workflow through the API is the documented way to push that date back.
+      - name: Keep this schedule alive
+        if: always() && github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/monitor.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
