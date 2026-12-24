@@ -133,3 +133,7 @@ dist
 # Next.js generated files
 next-env.d.ts
 AGENTS.md
+
+# Playwright
+e2e/.results
+playwright-report
