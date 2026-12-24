@@ -1,3 +1,9 @@
+.form {
+  flex: none;
+  /* Room for the glow below, and for the home indicator on a phone. */
+  padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+}
+
 .gradient {
   --borderWidth: 10px;
   position: relative;
@@ -25,7 +31,15 @@
   z-index: -1;
   animation: animatedgradient 3s ease alternate infinite;
   background-size: 300% 300%;
-  filter: blur(50px);
+  filter: blur(40px);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient:after {
+    animation: none;
+  }
 }
 
 @keyframes animatedgradient {

@@ -1,0 +1,29 @@
+/* Chat beside the map on a wide screen; map above the chat on a phone. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) 7fr;
+  gap: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-lg);
+  /* dvh: the address bar on a phone must not push the input off screen. */
+  height: calc(100vh - var(--app-shell-header-height));
+  height: calc(100dvh - var(--app-shell-header-height));
+  min-height: 0;
+}
+
+.page > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (max-width: 48em) {
+  .page {
+    grid-template-columns: 1fr;
+    grid-template-rows: 36% minmax(0, 1fr);
+    gap: var(--mantine-spacing-xs);
+    padding: var(--mantine-spacing-xs);
+  }
+
+  .page > :first-child {
+    order: 2;
+  }
+}

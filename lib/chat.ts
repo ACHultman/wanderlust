@@ -14,6 +14,14 @@ export const DEFAULT_MODEL = 'gpt-6-luna';
 /** How many times the model may call tools and be called back within one user turn. */
 export const MAX_TOOL_ROUNDS = 5;
 
+/**
+ * Cap on output tokens per request to the model. A turn is at most MAX_TOOL_ROUNDS + 1
+ * requests, so this bounds what one visitor message can cost. A reply here is a few
+ * sentences and a handful of tool calls; hitting the cap ends the turn early
+ * (`response.incomplete` below) rather than failing it.
+ */
+export const MAX_OUTPUT_TOKENS = 1024;
+
 /** The map tools as Responses API function tools. */
 export const openaiTools: FunctionTool[] = mapToolNames.map((name) => ({
   type: 'function',
@@ -42,9 +50,9 @@ export type RunChatTurnOptions = {
  * Runs one user turn against the Responses API.
  *
  * Streams the model's text out through `emit` as it arrives. When the model calls a
- * map tool, runs it, emits the resulting map action, and sends the tool output back
- * in a follow-up request chained with `previous_response_id`, until the model answers
- * without calling tools.
+ * map tool, runs it and emits the resulting map action straight away, then sends the
+ * tool outputs back in a follow-up request chained with `previous_response_id`, until
+ * the model answers without calling tools.
  *
  * Returns the id of the last response that left no tool call unanswered. That is the
  * id the next turn can safely chain from; the API rejects a `previous_response_id`
@@ -72,12 +80,13 @@ export async function runChatTurn({
         // On the last allowed round the model has to answer in text.
         tool_choice: round === MAX_TOOL_ROUNDS ? 'none' : 'auto',
         previous_response_id: chainFrom,
+        max_output_tokens: MAX_OUTPUT_TOKENS,
         stream: true,
       },
       { signal }
     );
 
-    const calls: ResponseFunctionToolCall[] = [];
+    const outputs: ResponseInput = [];
     let responseId: string | null = null;
     let roundWroteText = false;
 
@@ -95,15 +104,17 @@ export async function runChatTurn({
           break;
         case 'response.output_item.done':
           if (event.item.type === 'function_call') {
-            calls.push(event.item);
+            // Run each call as it arrives rather than when the response ends, so
+            // markers land on the map one at a time while the model is still going.
+            outputs.push(runCall(event.item, emit));
           }
           break;
         case 'response.completed':
           responseId = event.response.id;
           break;
         case 'response.incomplete':
-          // Ran out of output tokens (or similar). Keep what was streamed and stop;
-          // any tool calls in a cut-off response are not trustworthy.
+          // Ran out of output tokens (or similar). Keep what was streamed and stop.
+          // The cut-off response cannot be chained from: its calls have no outputs.
           return previousResponseId;
         case 'response.failed':
           throw new Error(
@@ -120,22 +131,28 @@ export async function runChatTurn({
       throw new Error('Stream ended without a response.completed event');
     }
 
-    if (calls.length === 0) {
+    if (outputs.length === 0) {
       return responseId;
     }
 
-    input = calls.map((call) => {
-      const result = runMapTool(call.name, parseArguments(call.arguments));
-      if (result.ok) {
-        emit({ type: 'map', action: result.action });
-      }
-      return { type: 'function_call_output', call_id: call.call_id, output: result.output };
-    });
+    input = outputs;
     chainFrom = responseId;
   }
 
   // Only reachable if the model called a tool despite `tool_choice: 'none'`.
   return previousResponseId;
+}
+
+/** Runs one tool call, shows its effect on the map, and returns the output owed to the model. */
+function runCall(
+  call: ResponseFunctionToolCall,
+  emit: (event: ChatEvent) => void
+): ResponseInput[number] {
+  const result = runMapTool(call.name, parseArguments(call.arguments));
+  if (result.ok) {
+    emit({ type: 'map', action: result.action });
+  }
+  return { type: 'function_call_output', call_id: call.call_id, output: result.output };
 }
 
 function parseArguments(raw: string): unknown {

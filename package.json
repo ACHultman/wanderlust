@@ -12,10 +12,13 @@
     "mcp": "tsx mcp/server.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "prettier:check": "prettier --check \"**/*.{ts,tsx}\"",
-    "prettier:write": "prettier --write \"**/*.{ts,tsx}\"",
+    "prettier:check": "prettier --check \"**/*.{ts,tsx,mjs}\"",
+    "prettier:write": "prettier --write \"**/*.{ts,tsx,mjs}\"",
     "vitest": "vitest run",
-    "test": "npm run prettier:check && npm run lint && npm run typecheck && npm run vitest"
+    "test": "npm run prettier:check && npm run lint && npm run typecheck && npm run vitest",
+    "e2e:build": "NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=pk.e2e-placeholder next build",
+    "e2e": "npm run e2e:build && playwright test",
+    "monitor": "node scripts/check-production.mjs"
   },
   "dependencies": {
     "@mantine/core": "^9.9.1",
@@ -33,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

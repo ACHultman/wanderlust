@@ -26,3 +26,28 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      # Builds, then runs the app in four backend states against a local stand-in
+      # for the OpenAI API. No secrets, no network.
+      - name: End-to-end tests
+        run: npm run e2e
+      - name: Keep traces and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: e2e/.results
+          retention-days: 7
+          include-hidden-files: true

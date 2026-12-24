@@ -11,7 +11,15 @@ export const chatEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('map'), action: mapActionSchema }),
   /** The turn is over. Send `responseId` back with the next message to continue. */
   z.object({ type: z.literal('done'), responseId: z.string().nullable() }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+  /**
+   * The turn failed. `code: 'unavailable'` means the model backend itself is down (as
+   * opposed to this one request going wrong), so the browser should stop sending to it.
+   */
+  z.object({
+    type: z.literal('error'),
+    message: z.string(),
+    code: z.literal('unavailable').optional(),
+  }),
 ]);
 
 export type ChatEvent = z.infer<typeof chatEventSchema>;

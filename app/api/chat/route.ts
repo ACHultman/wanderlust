@@ -1,30 +1,92 @@
 import OpenAI from 'openai';
 import { z } from 'zod';
-import { DEFAULT_MODEL, runChatTurn } from '@/lib/chat';
+import { backend, chatModel, classifyOpenAIFailure } from '@/lib/backend';
+import { runChatTurn } from '@/lib/chat';
 import { encodeChatEvent, type ChatEvent } from '@/lib/chat-events';
+import type { HealthReason } from '@/lib/health';
+import { MAX_BODY_BYTES, MAX_MESSAGE_CHARS } from '@/lib/limits';
+import { checkRateLimit, clientKey, dailyBudgetFromEnv, spendDailyBudget } from '@/lib/rate-limit';
 
 export const maxDuration = 60;
 
 const requestSchema = z.object({
-  message: z.string().trim().min(1).max(2000),
+  message: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
   previousResponseId: z.string().min(1).max(200).nullish(),
 });
 
-export async function POST(request: Request) {
-  const body = requestSchema.safeParse(await request.json().catch(() => null));
+const noStore = { 'Cache-Control': 'no-store' };
 
-  if (!body.success) {
+/** The live model cannot be used; the browser switches to recordings. */
+function unavailable(reason: HealthReason) {
+  return Response.json(
+    { error: 'The live model is unavailable.', code: 'unavailable', reason },
+    { status: 503, headers: noStore }
+  );
+}
+
+async function readBody(request: Request): Promise<unknown | 'too_large'> {
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+    return 'too_large';
+  }
+  const text = await request.text().catch(() => '');
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    return 'too_large';
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+export async function POST(request: Request) {
+  const raw = await readBody(request);
+
+  if (raw === 'too_large') {
     return Response.json(
-      { error: 'Expected { message: string (1-2000 chars), previousResponseId?: string }' },
-      { status: 400 }
+      { error: 'Request body too large', code: 'invalid' },
+      { status: 413, headers: noStore }
     );
   }
 
-  if (!process.env.OPENAI_API_KEY) {
-    return Response.json({ error: 'OPENAI_API_KEY is not set on the server' }, { status: 500 });
+  const body = requestSchema.safeParse(raw);
+
+  if (!body.success) {
+    return Response.json(
+      {
+        error: `Expected { message: string (1-${MAX_MESSAGE_CHARS} chars), previousResponseId?: string }`,
+        code: 'invalid',
+      },
+      { status: 400, headers: noStore }
+    );
   }
 
-  const client = new OpenAI();
+  const { health, counters } = backend();
+
+  // Known-bad backend: answer straight away instead of spending a request on it.
+  const { health: state } = await health.check();
+  if (state.status === 'degraded') {
+    return unavailable(state.reason);
+  }
+
+  const limit = await checkRateLimit(counters, clientKey(request.headers));
+  if (!limit.ok) {
+    return Response.json(
+      {
+        error: 'Too many messages. This demo is rate limited per visitor.',
+        code: 'rate_limited',
+        retryAfterSeconds: limit.retryAfterSeconds,
+      },
+      { status: 429, headers: { ...noStore, 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  if (!(await spendDailyBudget(counters, dailyBudgetFromEnv()))) {
+    health.reportFailure('budget_exhausted');
+    return unavailable('budget_exhausted');
+  }
+
+  const client = new OpenAI({ timeout: 45_000, maxRetries: 1 });
   const { message, previousResponseId } = body.data;
   const encoder = new TextEncoder();
 
@@ -37,15 +99,24 @@ export async function POST(request: Request) {
           createStream: (params, options) => client.responses.create(params, options),
           message,
           previousResponseId,
-          model: process.env.OPENAI_MODEL || DEFAULT_MODEL,
+          model: chatModel(),
           signal: request.signal,
           emit,
         });
+        health.reportSuccess();
         emit({ type: 'done', responseId });
       } catch (error) {
         if (!request.signal.aborted) {
           console.error('Chat turn failed:', error);
-          emit({ type: 'error', message: 'Something went wrong talking to the model.' });
+          const reason = classifyOpenAIFailure(error);
+          if (reason) {
+            health.reportFailure(reason);
+          }
+          emit({
+            type: 'error',
+            message: 'Something went wrong talking to the model.',
+            ...(reason ? { code: 'unavailable' as const } : {}),
+          });
         }
       } finally {
         try {
