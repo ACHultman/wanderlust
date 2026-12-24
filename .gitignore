@@ -130,3 +130,6 @@ dist
 .pnp.*
 
 .DS_Store
+# Next.js generated files
+next-env.d.ts
+AGENTS.md
