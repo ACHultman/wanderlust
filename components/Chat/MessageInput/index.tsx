@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { IconArrowUp, IconTrash } from '@tabler/icons-react';
 import { TextInput, Button, Stack, Text, Group, ActionIcon, Popover } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { MAX_MESSAGE_CHARS } from '@/lib/limits';
 import classes from './MessageInput.module.css';
 
 type FormValues = {
@@ -11,10 +12,18 @@ type FormValues = {
 type Props = {
   submitMessage: (text: string) => Promise<void>;
   isRunning: boolean;
+  replaying: boolean;
+  hasConversation: boolean;
   resetThread: () => void;
 };
 
-export default function MessageInput({ isRunning, submitMessage, resetThread }: Props) {
+export default function MessageInput({
+  isRunning,
+  replaying,
+  hasConversation,
+  submitMessage,
+  resetThread,
+}: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const form = useForm<FormValues>({
     initialValues: {
@@ -38,63 +47,72 @@ export default function MessageInput({ isRunning, submitMessage, resetThread }: 
   }
 
   return (
-    <form onSubmit={form.onSubmit(handleSubmit)}>
+    <form onSubmit={form.onSubmit(handleSubmit)} className={classes.form}>
       <Group
-        m="md"
+        gap="xs"
         justify="space-between"
         wrap="nowrap"
         className={isRunning ? classes.gradient : ''}
       >
         <TextInput
           style={{ flexGrow: 1 }}
-          size="xl"
+          size="lg"
           radius="xl"
-          placeholder="Start typing..."
+          aria-label="Message"
+          placeholder={replaying ? 'Try "Lisbon" or "Tokyo food"' : 'Where to?'}
+          maxLength={MAX_MESSAGE_CHARS}
+          autoComplete="off"
+          enterKeyHint="send"
           {...form.getInputProps('message')}
-          disabled={isRunning}
+          // Read-only, not disabled, while a reply streams: the field keeps focus, so
+          // a keyboard user can type the next message as soon as it ends.
+          readOnly={isRunning}
         />
 
         <ActionIcon
           type="submit"
           disabled={isRunning}
           size={48}
-          maw="lg"
+          aria-label="Send message"
           variant="gradient"
           gradient={{ from: 'indigo', to: 'cyan', deg: 200 }}
-          style={{ borderRadius: '32px' }}
+          radius="xl"
+          style={{ flex: 'none' }}
         >
-          <IconArrowUp />
+          <IconArrowUp aria-hidden />
         </ActionIcon>
 
-        {/* chat clear btn */}
         <Popover
           width={248}
-          position="bottom"
-          clickOutsideEvents={['mouseup', 'touchend']}
+          position="top-end"
+          withArrow
+          trapFocus
+          returnFocus
           opened={confirmOpen}
           onChange={setConfirmOpen}
         >
           <Popover.Target>
             <ActionIcon
               variant="default"
-              size="xl"
-              radius="md"
-              aria-label="Restart conversation"
-              style={{ borderRadius: '32px' }}
+              size={48}
+              radius="xl"
+              aria-label="Clear conversation and markers"
+              disabled={!hasConversation && !confirmOpen}
+              style={{ flex: 'none' }}
               onClick={() => setConfirmOpen((o) => !o)}
             >
-              <IconTrash />
+              <IconTrash aria-hidden />
             </ActionIcon>
           </Popover.Target>
           <Popover.Dropdown>
-            <Stack align="center">
-              <Text size="md">Clear Conversation?</Text>
+            <Stack align="center" gap="sm">
+              <Text size="sm">Clear the conversation and the markers?</Text>
               <Group justify="space-between" w="100%">
-                <Button bg="gray" onClick={() => setConfirmOpen(false)}>
+                <Button variant="default" onClick={() => setConfirmOpen(false)}>
                   Cancel
                 </Button>
-                <Button variant="filled" bg="red" onClick={() => handleConfirmReset()}>
-                  Confirm
+                <Button color="red" onClick={() => handleConfirmReset()}>
+                  Clear
                 </Button>
               </Group>
             </Stack>

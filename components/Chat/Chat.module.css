@@ -1,0 +1,244 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---- backend notice ---- */
+
+.notice {
+  /* Never squeezed by a long conversation: this is the line that must stay readable. */
+  flex: none;
+  max-height: 60%;
+  overflow-y: auto;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid light-dark(var(--mantine-color-yellow-4), var(--mantine-color-yellow-8));
+  background: light-dark(var(--mantine-color-yellow-0), rgba(240, 140, 0, 0.12));
+  padding: 8px 12px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.45;
+}
+
+.noticeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.noticeTitle {
+  font-weight: 600;
+  margin: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.noticeDetail {
+  margin: 6px 0 2px;
+}
+
+.linkButton {
+  font: inherit;
+  font-weight: 500;
+  color: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-3));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 4px 2px;
+}
+
+.linkButton:disabled {
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+/* ---- message list ---- */
+
+.messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-xs) 4px var(--mantine-spacing-xs) 0;
+  scrollbar-width: thin;
+}
+
+.message {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.55;
+}
+
+.avatar {
+  flex: none;
+  margin-top: 1px;
+  color: light-dark(var(--mantine-color-indigo-7), var(--mantine-color-indigo-3));
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  justify-content: flex-end;
+}
+
+.user .text {
+  max-width: 85%;
+  padding: 8px 14px;
+  border-radius: 18px 18px 4px 18px;
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.source {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: light-dark(var(--mantine-color-yellow-9), var(--mantine-color-yellow-3));
+  background: light-dark(var(--mantine-color-yellow-1), rgba(240, 140, 0, 0.18));
+}
+
+.typing {
+  display: inline-flex;
+  align-items: center;
+  height: 1.55em;
+}
+
+/* ---- suggested prompts ---- */
+
+.prompts {
+  margin-left: 40px;
+}
+
+.promptsCompact {
+  flex: none;
+}
+
+.promptsCompact .promptsLabel {
+  margin-bottom: 4px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.promptRow {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  /* Space so focus rings and the scrollbar do not clip. */
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.promptRow li {
+  flex: none;
+}
+
+.promptRow .prompt {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.promptsLabel {
+  margin: 0 0 8px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.promptGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.prompt {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.prompt:hover:not(:disabled) {
+  border-color: var(--mantine-color-indigo-5);
+  background: light-dark(var(--mantine-color-indigo-0), var(--mantine-color-dark-5));
+}
+
+.prompt:focus-visible,
+.linkButton:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-5);
+  outline-offset: 2px;
+}
+
+.prompt:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.promptIcon {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+}
+
+@media (max-width: 48em) {
+  .message {
+    font-size: var(--mantine-font-size-md);
+    gap: 8px;
+  }
+
+  .messages {
+    gap: var(--mantine-spacing-md);
+  }
+
+  .prompts {
+    margin-left: 0;
+  }
+
+  .notice {
+    padding: 6px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt {
+    transition: none;
+  }
+}

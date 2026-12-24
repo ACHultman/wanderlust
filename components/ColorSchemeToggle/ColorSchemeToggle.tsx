@@ -1,4 +1,4 @@
-import { ActionIcon, Group, useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
+import { ActionIcon, useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
 import { IconMoon, IconSun } from '@tabler/icons-react';
 
 export default function ColorSchemeToggle() {
@@ -7,15 +7,14 @@ export default function ColorSchemeToggle() {
   const isDark = computedColorScheme === 'dark';
 
   return (
-    <Group justify="center">
-      <ActionIcon
-        onClick={() => setColorScheme(computedColorScheme === 'light' ? 'dark' : 'light')}
-        variant="default"
-        size="xl"
-        aria-label="Toggle color scheme"
-      >
-        {isDark ? <IconSun stroke={1.5} /> : <IconMoon stroke={1.5} />}
-      </ActionIcon>
-    </Group>
+    <ActionIcon
+      onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
+      variant="default"
+      size="lg"
+      radius="md"
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+    >
+      {isDark ? <IconSun stroke={1.5} aria-hidden /> : <IconMoon stroke={1.5} aria-hidden />}
+    </ActionIcon>
   );
 }

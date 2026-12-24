@@ -1,25 +1,37 @@
-import { Stack, Box } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
-import { cssHalfMainSize, cssMainSize } from '@/theme';
-import MessageList from './MessageList';
-import MessageInput from './MessageInput';
 import useChat from '@/hooks/useChat';
+import BackendNotice from './BackendNotice';
+import MessageInput from './MessageInput';
+import MessageList from './MessageList';
+import SuggestedPrompts from './SuggestedPrompts';
+import classes from './Chat.module.css';
 
 const Chat = () => {
-  const { messages, isRunning, send, reset } = useChat();
-  const sm = useMediaQuery('(max-width: 48em)');
-  const conversationHeightPx = `calc(${sm ? cssHalfMainSize : cssMainSize} - 94px)`; // 94px = 64px (padding) + 30 (input height / 2)
+  const { messages, isRunning, mode, send, reset, checkBackend } = useChat();
+  const replaying = mode.kind === 'replay';
 
   return (
-    <Stack style={sm ? { order: 2 } : {}}>
-      <Box
-        p="md"
-        style={{ position: 'relative', borderRadius: '20px', height: conversationHeightPx }}
-      >
-        <MessageList messages={messages} />
-      </Box>
-      <MessageInput submitMessage={send} isRunning={isRunning} resetThread={reset} />
-    </Stack>
+    <section className={classes.chat} aria-label="Chat" data-chat-mode={mode.kind}>
+      {mode.kind === 'replay' && (
+        <BackendNotice cause={mode.cause} onRetry={() => checkBackend()} />
+      )}
+      <MessageList
+        messages={messages}
+        isRunning={isRunning}
+        replaying={replaying}
+        onPickPrompt={send}
+      />
+      {/* While only recordings can answer, keep them one tap away below the conversation. */}
+      {replaying && messages.length > 0 && (
+        <SuggestedPrompts compact replaying disabled={isRunning} onPick={send} />
+      )}
+      <MessageInput
+        submitMessage={send}
+        isRunning={isRunning}
+        replaying={replaying}
+        hasConversation={messages.length > 0}
+        resetThread={reset}
+      />
+    </section>
   );
 };
 
