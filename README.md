@@ -124,11 +124,12 @@ Changing a variable in Vercel does nothing until the next deployment. After repl
 ## Tests
 
 ```sh
-npm test       # Prettier, ESLint, typecheck, unit tests
-npm run e2e    # production build + Playwright, desktop and phone sizes
+npm test                          # Prettier, ESLint, typecheck, unit tests
+npx playwright install chromium   # once
+npm run e2e                       # production build + Playwright, desktop and phone sizes
 ```
 
-Neither needs an API key, a Mapbox token, or the network. The unit tests cover the tool handlers, the streaming loop, the replay engine and every recording, the health logic, the limiter, the routes, and the monitor script including its issue handling.
+Neither needs an API key or a Mapbox token. Once the browser is installed, neither needs the network. The unit tests cover the tool handlers, the streaming loop, the replay engine and every recording, the health logic, the limiter, the routes, and the monitor script including its issue handling.
 
 The end-to-end tests start the production build four times against a local stand-in for the OpenAI API (`e2e/stub-openai.mjs`): once healthy, once with a rejected key, once with no key, and once where the health check passes but every message fails. The real `openai` SDK does the HTTP and stream parsing in all four. Mapbox is stubbed with an empty style, so the tests prove the map moves and the markers land, not that tiles draw.
 
@@ -180,6 +181,6 @@ scripts/monitor/          the production check and its issue handling
 e2e/                      Playwright tests and the OpenAI stand-in
 ```
 
-## License
+## Licence
 
 MIT. The project started from the [Mantine Next.js template](https://github.com/mantinedev/next-pages-template), whose license is in `LICENCE`.
