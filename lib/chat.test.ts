@@ -70,6 +70,27 @@ describe('openaiTools', () => {
 });
 
 describe('runChatTurn', () => {
+  it('applies each tool call as it arrives, before the response has finished', async () => {
+    const seenAtCompletion: number[] = [];
+    const events: ChatEvent[] = [];
+    const createStream: CreateResponseStream = async (params) =>
+      (async function* play() {
+        if (params.previous_response_id) {
+          yield completed('resp_2');
+          return;
+        }
+        yield functionCall('call_a', 'add_marker', { longitude: 1, latitude: 2, label: 'A' });
+        seenAtCompletion.push(events.length);
+        yield functionCall('call_b', 'add_marker', { longitude: 3, latitude: 4, label: 'B' });
+        seenAtCompletion.push(events.length);
+        yield completed('resp_1');
+      })();
+
+    await runChatTurn({ createStream, message: 'hi', emit: (event) => events.push(event) });
+
+    expect(seenAtCompletion).toEqual([1, 2]);
+  });
+
   it('streams a plain text reply and returns the response id', async () => {
     const { createStream, requests } = scripted([
       textDelta('Hello'),
@@ -233,7 +254,7 @@ describe('runChatTurn', () => {
     ]);
   });
 
-  it('keeps streamed text and the previous id when a response is cut off', async () => {
+  it('keeps what already streamed, and the previous id, when a response is cut off', async () => {
     const { createStream, requests } = scripted([
       textDelta('Paris is'),
       functionCall('call_a', 'update_map', { longitude: 2.35, latitude: 48.85, zoom: 11 }),
@@ -242,7 +263,15 @@ describe('runChatTurn', () => {
 
     const { events, responseId } = await run(createStream, { previousResponseId: 'resp_0' });
 
-    expect(events).toEqual([{ type: 'text', delta: 'Paris is' }]);
+    // A call that arrived whole before the cut-off has already moved the map. It is
+    // not sent back: the cut-off response is abandoned and the turn ends there.
+    expect(events).toEqual([
+      { type: 'text', delta: 'Paris is' },
+      {
+        type: 'map',
+        action: { type: 'update_map', center: { longitude: 2.35, latitude: 48.85, zoom: 11 } },
+      },
+    ]);
     expect(responseId).toBe('resp_0');
     expect(requests).toHaveLength(1);
   });
