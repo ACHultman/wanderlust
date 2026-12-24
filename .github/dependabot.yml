@@ -1,0 +1,34 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      # Minor and patch bumps arrive as one PR; majors stay separate so each
+      # gets read.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # The types follow the Node version in .nvmrc. Raise both together.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint (through eslint-config-next) refuses to load on
+      # TypeScript 7: its peer range is <6.1.0. Remove when that widens.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # eslint-plugin-react, -import and -jsx-a11y (through eslint-config-next)
+      # declare support up to ESLint 9. Remove when they accept 10.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      actions:
+        patterns: ["*"]
