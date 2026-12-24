@@ -3,10 +3,10 @@ import { useMediaQuery } from '@mantine/hooks';
 import { cssHalfMainSize, cssMainSize } from '@/theme';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
-import useAssistant from '@/hooks/useAssistant';
+import useChat from '@/hooks/useChat';
 
 const Chat = () => {
-  const { messages, status, append, setThreadId } = useAssistant();
+  const { messages, isRunning, send, reset } = useChat();
   const sm = useMediaQuery('(max-width: 48em)');
   const conversationHeightPx = `calc(${sm ? cssHalfMainSize : cssMainSize} - 94px)`; // 94px = 64px (padding) + 30 (input height / 2)
 
@@ -18,11 +18,7 @@ const Chat = () => {
       >
         <MessageList messages={messages} />
       </Box>
-      <MessageInput
-        submitMessage={append}
-        isRunning={status === 'in_progress'}
-        resetThread={() => setThreadId(undefined)}
-      />
+      <MessageInput submitMessage={send} isRunning={isRunning} resetThread={reset} />
     </Stack>
   );
 };
